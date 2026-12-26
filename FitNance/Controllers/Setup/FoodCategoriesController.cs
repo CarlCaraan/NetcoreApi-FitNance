@@ -1,33 +1,58 @@
-﻿using FitNance.Data;
+﻿using FitNance.Authorization;
+using FitNance.Data;
 using FitNance.Models.Setup;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using FitNance.Data;
-using FitNance.Models.Setup;
-using Microsoft.AspNetCore.Authorization;
-
 
 namespace FitNance.Controllers.Setup
 {
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class FoodCategoriesController : ControllerBase
+    public class FoodCategoriesController : SetupControllerBase<FoodCategoryModel>
     {
-        private readonly AppDbContext _context;
-
-        public FoodCategoriesController(AppDbContext context)
+        public FoodCategoriesController(AppDbContext context) : base(context)
         {
-            _context = context;
         }
+
+        protected override string IdPrefix => "FC";
+        protected override bool IsReferencedByName => true;
+
+        protected override Task<int> CountUsage(FoodCategoryModel item) =>
+            _context.MasterFoods.CountAsync(x => x.Category == item.CategoryName);
 
         [HttpGet]
         public async Task<IActionResult> GetFoodCategory()
         {
-            var foodCategory = await _context.Set<FoodCategoryModel>().FromSqlRaw(@"SELECT CategoryId,CategoryName,Description FROM Setup_FoodCategory").ToListAsync();
+            var items = await _context.FoodCategories.AsNoTracking()
+                .OrderBy(x => x.CategoryId)
+                .ToListAsync();
 
-            return Ok(foodCategory);
+            return Ok(items);
+        }
+
+        [HttpPost]
+        [Authorize(Policy = AdminUsers.Policy)]
+        public Task<IActionResult> Create(FoodCategoryRequest request)
+        {
+            return CreateItem(request.CategoryName, item => Apply(item, request));
+        }
+
+        [HttpPut("{id}")]
+        [Authorize(Policy = AdminUsers.Policy)]
+        public Task<IActionResult> Update(string id, FoodCategoryRequest request)
+        {
+            return UpdateItem(id, request.CategoryName, item => Apply(item, request));
+        }
+
+        [HttpDelete("{id}")]
+        [Authorize(Policy = AdminUsers.Policy)]
+        public Task<IActionResult> Delete(string id) => DeleteItem(id);
+
+        private static void Apply(FoodCategoryModel item, FoodCategoryRequest request)
+        {
+            item.Description = request.Description?.Trim();
         }
     }
 }

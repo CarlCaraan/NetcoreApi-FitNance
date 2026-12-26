@@ -1,3 +1,4 @@
+using FitNance.Authorization;
 using FitNance.Data;
 using FitNance.Models.Authentication;
 using Microsoft.AspNetCore.Diagnostics;
@@ -40,6 +41,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme) // JW
     });
 
 
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(AdminUsers.Policy, policy => policy.RequireAssertion(context =>
+        AdminUsers.IsAdmin(builder.Configuration, context.User.Identity?.Name))));
+
+
 builder.Services.AddScoped<PasswordHasher<UserLoginModel>>();
 
 
@@ -47,6 +53,12 @@ builder.Services.AddEndpointsApiExplorer();
 //builder.Services.AddSwaggerGen();
 builder.Services.AddSwaggerGen(options =>
 {
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "FitNance API",
+        Version = typeof(Program).Assembly.GetName().Version?.ToString(3) // <Version> in FitNance.csproj
+    });
+
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",

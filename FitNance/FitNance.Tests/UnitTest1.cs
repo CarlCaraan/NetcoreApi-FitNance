@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using FitNance.Controllers.Profile;
 using FitNance.Data;
 using FitNance.Models.ProfileSetup;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -31,7 +33,17 @@ public class ProfileControllerTests
 
         await context.SaveChangesAsync();
 
-        var controller = new ProfileController(context);
+        var controller = new ProfileController(context)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.Name, "user-001")], "test"))
+                }
+            }
+        };
 
         var result = await controller.GetProfile("user-001");
 

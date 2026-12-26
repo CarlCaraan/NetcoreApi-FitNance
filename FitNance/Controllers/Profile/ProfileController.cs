@@ -10,7 +10,7 @@ namespace FitNance.Controllers.Profile
 {
     [ApiController]
     [Route("api/[controller]")]
-    //[Authorize]
+    [Authorize]
     public class ProfileController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -20,9 +20,16 @@ namespace FitNance.Controllers.Profile
             _context = context;
         }
 
+        // Profiles hold personal and finance data, so a user can only open their own.
+        private bool IsOwner(string userId) =>
+            string.Equals(User.Identity?.Name, userId, StringComparison.OrdinalIgnoreCase);
+
         [HttpGet("{userProfileId}")]
         public async Task<IActionResult> GetProfile(string userProfileId)
         {
+            if (!IsOwner(userProfileId))
+                return Forbid();
+
             var profile = await _context.UserProfiles
                 .Where(x => x.UserProfileId == userProfileId)
                 .Select(x => new UserProfileModel
@@ -124,6 +131,9 @@ namespace FitNance.Controllers.Profile
         [HttpPut("{userProfileId}")]
         public async Task<IActionResult> UpdateProfile(string userProfileId, [FromBody] UpdateProfileRequest request)
         {
+            if (!IsOwner(userProfileId))
+                return Forbid();
+
             try
             {
                 // ==========================================
@@ -163,6 +173,8 @@ namespace FitNance.Controllers.Profile
                 profile.SavingsGoal = request.SavingsGoal;
                 profile.CurrentSavings = request.CurrentSavings;
 
+                profile.BMR = request.BMR ?? profile.BMR;
+                profile.TDEE = request.TDEE ?? profile.TDEE;
                 profile.TargetCalories = request.TargetCalories;
                 profile.TargetProtein = request.TargetProtein;
                 profile.TargetCarbs = request.TargetCarbs;

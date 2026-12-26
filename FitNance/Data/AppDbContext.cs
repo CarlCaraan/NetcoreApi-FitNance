@@ -19,6 +19,7 @@ namespace FitNance.Data
         public DbSet<NutritionGoalsModel> NutritionGoals { get; set; }
         public DbSet<ServingUnitModel> ServingUnits { get; set; }
         public DbSet<FoodCategoryModel> FoodCategories { get; set; }
+        public DbSet<MealTypeModel> MealTypes { get; set; }
 
 
 

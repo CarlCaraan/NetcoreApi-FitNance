@@ -18,9 +18,15 @@ namespace FitNance.Controllers.Theme
             _context = context;
         }
 
+        private bool IsOwner(string userId) =>
+            string.Equals(User.Identity?.Name, userId, StringComparison.OrdinalIgnoreCase);
+
         [HttpGet("{username}")]
         public async Task<IActionResult> GetUserTheme(string username)
         {
+            if (!IsOwner(username))
+                return Forbid();
+
             var theme = await _context.UserThemes
                 .FirstOrDefaultAsync(x => x.UserId == username);
 
@@ -37,6 +43,9 @@ namespace FitNance.Controllers.Theme
             string username,
             [FromBody] UserThemeModel request)
         {
+            if (!IsOwner(username))
+                return Forbid();
+
             var theme = await _context.UserThemes
                 .FirstOrDefaultAsync(x => x.UserId == username);
 

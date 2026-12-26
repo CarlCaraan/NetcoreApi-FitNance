@@ -1,4 +1,5 @@
-﻿using FitNance.Data;
+﻿using FitNance.Authorization;
+using FitNance.Data;
 using FitNance.Models.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -26,11 +27,22 @@ namespace FitNance.Controllers.Authentication
             _configuration = configuration;
         }
 
-        [Authorize]
+        [Authorize(Policy = AdminUsers.Policy)]
         [HttpGet("users")]
         public async Task<IActionResult> GetUsers() // FOR TESTING
         {
-            var users = await _context.UserLogin.ToListAsync();
+            var users = await _context.UserLogin
+                .Select(x => new
+                {
+                    x.Rowstamp,
+                    x.Username,
+                    x.FirstName,
+                    x.MiddleName,
+                    x.LastName,
+                    x.CreatedDate,
+                    x.IsProfileComplete
+                })
+                .ToListAsync();
 
             return Ok(users);
         }
@@ -47,7 +59,8 @@ namespace FitNance.Controllers.Authentication
             var existingUser = await _context.UserLogin
                 .FirstOrDefaultAsync(x => x.Username == request.Username);
 
-            if (existingUser != null)
+            // Usernames reserved for admins cannot be claimed through registration.
+            if (existingUser != null || AdminUsers.IsAdmin(_configuration, request.Username))
             {
                 return BadRequest("Username already exists.");
             }
@@ -160,7 +173,7 @@ namespace FitNance.Controllers.Authentication
                 new Claim("IsProfileComplete", user.IsProfileComplete.ToString())
             };
 
-            var key = new SymmetricSecurityKey( //FitNanceSuperSecretKey2026SomethingVeryLong
+            var key = new SymmetricSecurityKey(
                 Encoding.UTF8.GetBytes(
                     _configuration["Jwt:Key"]!
                 )
@@ -215,7 +228,8 @@ namespace FitNance.Controllers.Authentication
 
             return Ok(new
             {
-                username = username
+                username = username,
+                isAdmin = AdminUsers.IsAdmin(_configuration, username)
             });
 
         }

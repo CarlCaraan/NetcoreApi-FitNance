@@ -17,6 +17,8 @@
         public float SavingsGoal { get; set; }
         public float CurrentSavings { get; set; }
 
+        public float? BMR { get; set; }
+        public float? TDEE { get; set; }
         public float TargetCalories { get; set; }
         public float TargetProtein { get; set; }
         public float TargetCarbs { get; set; }
